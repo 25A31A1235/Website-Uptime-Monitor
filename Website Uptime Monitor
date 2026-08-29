@@ -1,0 +1,95 @@
+import requests
+import time
+from datetime import datetime
+
+# Websites to monitor
+WEBSITES = [
+    "https://google.com",
+    "https://github.com",
+    "https://example.com"
+]
+
+CHECK_INTERVAL = 30  # seconds
+
+
+def check_website(url):
+
+    start_time = time.time()
+
+    try:
+        response = requests.get(
+            url,
+            timeout=5
+        )
+
+        response_time = round(
+            (time.time() - start_time) * 1000,
+            2
+        )
+
+        if response.status_code == 200:
+
+            return {
+                "status": "UP",
+                "code": response.status_code,
+                "response_time": response_time
+            }
+
+        return {
+            "status": "DOWN",
+            "code": response.status_code,
+            "response_time": response_time
+        }
+
+    except requests.RequestException:
+
+        return {
+            "status": "DOWN",
+            "code": None,
+            "response_time": None
+        }
+
+
+def log_result(url, result):
+
+    timestamp = datetime.now().strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    message = (
+        f"[{timestamp}] "
+        f"{url} | "
+        f"Status: {result['status']} | "
+        f"HTTP: {result['code']} | "
+        f"Response: {result['response_time']} ms"
+    )
+
+    print(message)
+
+    with open("uptime.log", "a") as file:
+        file.write(message + "\n")
+
+
+def monitor():
+
+    print("🌐 Website Uptime Monitor Started")
+    print("-" * 50)
+
+    while True:
+
+        for website in WEBSITES:
+
+            result = check_website(website)
+
+            log_result(
+                website,
+                result
+            )
+
+        print("-" * 50)
+
+        time.sleep(CHECK_INTERVAL)
+
+
+if __name__ == "__main__":
+    monitor()
